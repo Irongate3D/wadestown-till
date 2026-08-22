@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wadestown Kitchen | Admin</title>
+<style>
+  :root {
+    --glass-border: rgba(0,255,255,0.35);
+    --neon-cyan: #0ff; --neon-pink: #f0f; --neon-lime: #0f6; --neon-gold: #ffd966;
+    --red-neon: #ff4d6d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(circle at 15% 30%, #11151f, #03050a);
+    color: #fff; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; min-height: 100vh;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 10px; }
+
+  /* LOGIN */
+  #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .glass-card {
+    background: rgba(16,20,32,0.85); backdrop-filter: blur(24px); border-radius: 28px;
+    border: 1px solid rgba(0,255,255,0.7); box-shadow: 0 25px 45px rgba(0,0,0,0.5), 0 0 20px rgba(0,255,255,0.2);
+    padding: 32px; width: 100%; max-width: 360px; text-align: center;
+  }
+  .glass-card h1 { color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan); font-size: 20px; margin-bottom: 18px; }
+
+  input, select {
+    background: rgba(0,0,0,0.6); border: 1px solid var(--glass-border); color: #fff;
+    border-radius: 12px; padding: 9px 12px; font-family: inherit; font-size: 14px;
+  }
+  input:focus, select:focus { border-color: var(--neon-cyan); box-shadow: 0 0 8px rgba(0,255,255,0.6); outline: none; }
+  button {
+    cursor: pointer; font-family: inherit; border-radius: 12px; border: 1px solid var(--glass-border);
+    background: rgba(0,255,255,0.1); color: var(--neon-cyan); padding: 8px 14px; font-size: 13px;
+    transition: all 0.15s;
+  }
+  button:hover { background: rgba(0,255,255,0.25); box-shadow: 0 0 10px rgba(0,255,255,0.5); }
+  button.primary { background: linear-gradient(135deg, rgba(0,255,255,0.25), rgba(0,180,200,0.35)); border-color: var(--neon-cyan); font-weight: bold; padding: 11px 18px; }
+  button.danger { border-color: var(--red-neon); color: var(--red-neon); background: rgba(255,77,109,0.08); }
+  button.mini { padding: 3px 8px; font-size: 12px; border-radius: 8px; }
+
+  /* APP LAYOUT */
+  #app { display: flex; min-height: 100vh; }
+  aside {
+    width: 210px; flex-shrink: 0; background: rgba(8,12,22,0.7); backdrop-filter: blur(16px);
+    border-right: 1px solid var(--glass-border); padding: 18px 12px;
+    display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh;
+  }
+  aside .logo { font-family: monospace; letter-spacing: 1.5px; font-size: 15px; margin-bottom: 14px;
+    background: linear-gradient(135deg,#fff,var(--neon-cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .navbtn { text-align: left; background: transparent; border: none; color: #ccc; padding: 11px 12px; font-size: 14px; border-left: 2px solid transparent; border-radius: 0 10px 10px 0; }
+  .navbtn.active { color: var(--neon-cyan); border-left-color: var(--neon-cyan); background: rgba(0,255,255,0.07); text-shadow: 0 0 6px var(--neon-cyan); }
+  #logout-btn { margin-top: auto; }
+
+  main { flex: 1; padding: 22px 26px; max-width: 1100px; }
+  main h2 { color: var(--neon-cyan); text-shadow: 0 0 6px var(--neon-cyan); margin-bottom: 4px; }
+  .hint { color: rgba(255,255,255,0.55); font-size: 13px; margin-bottom: 18px; }
+  section.view { display: none; }
+  section.view.active { display: block; }
+
+  /* TAB CHIPS */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .chip {
+    display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.5);
+    border: 1px solid var(--glass-border); border-radius: 40px; padding: 7px 8px 7px 16px; font-size: 13px; cursor: pointer;
+  }
+  .chip.sel { background: rgba(0,255,255,0.2); border-color: var(--neon-cyan); box-shadow: 0 0 10px rgba(0,255,255,0.4); }
+  .chip.hidden-tab { opacity: 0.45; text-decoration: line-through; }
+  .add-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 22px; }
+  .add-row input { flex: 1; min-width: 160px; }
+
+  /* SUB BLOCKS + ITEM ROWS */
+  .sub-block { background: rgba(12,16,26,0.65); border: 1px solid var(--glass-border); border-radius: 16px; padding: 14px; margin-bottom: 16px; }
+  .sub-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sub-head b { color: var(--neon-gold); text-shadow: 0 0 3px rgba(255,220,100,0.5); letter-spacing: 1px; text-transform: uppercase; font-size: 13px; }
+  .row {
+    display: grid; grid-template-columns: 44px 1.4fr 1fr 84px auto auto 36px;
+    gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(0,255,255,0.1);
+  }
+  .row:last-child { border-bottom: none; }
+  .row.with-move { grid-template-columns: 44px 1.3fr 1fr 84px 1.1fr auto auto 36px; }
+  .ord { display: flex; flex-direction: column; gap: 2px; }
+  .ord button { padding: 1px 7px; font-size: 10px; }
+  input.f-name { grid-column: auto; }
+  input[type="number"] { width: 84px; }
+  .chk { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--neon-gold); }
+  input[type="checkbox"] { accent-color: #0ff; width: 16px; height: 16px; }
+  .inactive-row { opacity: 0.45; }
+
+  .panel { background: rgba(12,16,26,0.65); border: 1px solid var(--glass-border); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+  .panel h3 { color: var(--neon-cyan); font-size: 15px; margin-bottom: 12px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+  .form-grid label { display: block; font-size: 11px; color: var(--neon-gold); margin-bottom: 4px; letter-spacing: 0.5px; }
+  .form-grid input, .form-grid select { width: 100%; }
+
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: rgba(16,20,32,0.95); border: 1px solid var(--neon-cyan); color: var(--neon-cyan);
+    padding: 10px 22px; border-radius: 40px; font-size: 13px; transition: transform 0.25s; z-index: 999;
+    box-shadow: 0 0 16px rgba(0,255,255,0.4);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.err { border-color: var(--red-neon); color: var(--red-neon); box-shadow: 0 0 16px rgba(255,77,109,0.4); }
+  #login-err, #pin-msg { min-height: 18px; font-size: 12px; margin-top: 10px; color: var(--red-neon); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="glass-card">
+    <h1>🔒 WADESTOWN ADMIN</h1>
+    <input id="pin" type="password" maxlength="4" inputmode="numeric" placeholder="••••"
+      style="width:100%;text-align:center;font-size:24px;letter-spacing:12px;border-radius:40px;padding:12px">
+    <button class="primary" onclick="doLogin()" style="width:100%;margin-top:14px">Unlock</button>
+    <div id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <aside>
+    <div class="logo">☕ WADESTOWN ADMIN</div>
+    <button class="navbtn active" data-v="builder" onclick="setView('builder')">🧩 Menu Builder</button>
+    <button class="navbtn" data-v="items" onclick="setView('items')">🗂 All Items</button>
+    <button class="navbtn" data-v="mods" onclick="setView('mods')">🥛 Mods</button>
+    <button class="navbtn" data-v="settings" onclick="setView('settings')">⚙️ Settings</button>
+    <button id="logout-btn" onclick="logout(true)">Log out</button>
+  </aside>
+  <main>
+    <section class="view active" id="view-builder">
+      <h2>Menu Builder</h2>
+      <p class="hint">Changes save instantly. The till picks them up next time it loads, or when you switch back to its browser tab (after ~30s away).</p>
+      <div class="chip-row" id="tab-chips"></div>
+      <div class="add-row">
+        <input id="new-tab-name" placeholder="New category (e.g. Retail)" maxlength="30">
+        <button class="primary" onclick="addTab()">+ Add category</button>
+      </div>
+      <div id="sub-areas"></div>
+      <div class="panel">
+        <h3>Add item</h3>
+        <div class="form-grid">
+          <div><label>Category</label><select id="ni-tab" onchange="fillSubSelect('ni-sub', +this.value)"></select></div>
+          <div><label>Subcategory</label><select id="ni-sub"></select></div>
+          <div><label>Full name</label><input id="ni-name" placeholder="Flat White 6oz"></div>
+          <div><label>Button label</label><input id="ni-btn" placeholder="FW 6" maxlength="20"></div>
+          <div><label>Price ($)</label><input id="ni-price" type="number" step="0.10" placeholder="6.20"></div>
+          <div class="chk"><input type="checkbox" id="ni-mods"><span>Show mods popup (coffee)</span></div>
+          <button class="primary" onclick="addItem()">+ Add item</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-items">
+      <h2>All Items</h2>
+      <p class="hint">Search, edit inline, move between subcategories, or delete. "On" items appear on the till.</p>
+      <div class="add-row"><input id="search" placeholder="🔍 Search items…" style="max-width:320px" oninput="renderItemsView()"></div>
+      <div id="all-items"></div>
+    </section>
+
+    <section class="view" id="view-mods">
+      <h2>Mod Editor</h2>
+      <p class="hint">Milk options, extras and preferences offered on coffee items.</p>
+      <div id="mods-list" class="panel"></div>
+      <div class="panel">
+        <h3>Add mod</h3>
+        <div class="form-grid">
+          <div><label>Name</label><input id="nm-name" placeholder="Oat Milk"></div>
+          <div><label>Price ($)</label><input id="nm-price" type="number" step="0.10" placeholder="1.00"></div>
+          <div><label>Group</label><input id="nm-cat" list="cat-list" placeholder="Milk / Extras / Preferences">
+            <datalist id="cat-list"><option>Milk</option><option>Extras</option><option>Preferences</option></datalist></div>
+          <button class="primary" onclick="addMod()">+ Add mod</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <h2>Settings</h2>
+      <p class="hint">Business details print on receipts. Changes apply to the till on its next load.</p>
+      <div class="panel">
+        <h3>Business / Receipt details</h3>
+        <div class="form-grid">
+          <div><label>Company name</label><input id="s-name"></div>
+          <div><label>Phone</label><input id="s-phone"></div>
+          <div><label>Address</label><input id="s-address" style="grid-column:span 2"></div>
+          <div><label>GST number</label><input id="s-gst"></div>
+          <div><label>GST rate (e.g. 0.15)</label><input id="s-rate" type="number" step="0.01"></div>
+        </div>
+        <button class="primary" onclick="saveSettings()" style="margin-top:12px">Save settings</button>
+      </div>
+      <div class="panel">
+        <h3>Change PIN</h3>
+        <div class="form-grid">
+          <div><label>Current PIN</label><input id="cp-cur" type="password" maxlength="4" inputmode="numeric"></div>
+          <div><label>New PIN</label><input id="cp-new" type="password" maxlength="4" inputmode="numeric"></div>
+          <div><label>Confirm new PIN</label><input id="cp-conf" type="password" maxlength="4" inputmode="numeric"></div>
+          <button class="primary" onclick="changePin()">Update PIN</button>
+        </div>
+        <div id="pin-msg"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── WADESTOWN ADMIN — talks to /api/* with a bearer session token ──────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let token = localStorage.getItem('wt_admin_token') || '';
+let state = { tabs: [], subs: [], items: [], mods: [] };
+let selTabId = null, currentView = 'builder';
+
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'show' + (isErr ? ' err' : '');
+  clearTimeout(t._to); t._to = setTimeout(() => t.className = '', 2600);
+}
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api/' + path, {
+    method,
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401) { logout(false); throw new Error('Session expired — log in again'); }
+  const d = await r.json().catch(() => ({ ok: false, error: 'Bad server response' }));
+  if (!d.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+async function refresh() {
+  const d = await api('menu');
+  state = { tabs: d.tabs, subs: d.subs, items: d.items, mods: d.mods };
+  if (!state.tabs.some(t => t.id === selTabId)) selTabId = state.tabs[0]?.id ?? null;
+  renderCurrentView();
+}
+
+// ---------- AUTH ----------
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+async function doLogin() {
+  $('login-err').textContent = '';
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pin: $('pin').value })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Login failed');
+    token = d.token;
+    localStorage.setItem('wt_admin_token', token);
+    enterApp();
+  } catch (e) { $('login-err').textContent = e.message; }
+}
+function logout(showMsg) {
+  token = ''; localStorage.removeItem('wt_admin_token');
+  $('app').style.display = 'none'; $('login-screen').style.display = 'flex';
+  $('pin').value = '';
+  if (showMsg) toast('Logged out');
+}
+async function enterApp() {
+  $('login-screen').style.display = 'none';
+  $('app').style.display = 'flex';
+  await refresh();
+  toast('Welcome back ☕');
+}
+
+// ---------- NAVIGATION ----------
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  document.querySelectorAll('section.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  renderCurrentView();
+}
+function renderCurrentView() {
+  if (currentView === 'builder') renderBuilder();
+  if (currentView === 'items') renderItemsView();
+  if (currentView === 'mods') renderModsView();
+  if (currentView === 'settings') loadSettingsView();
+}
+
+// ---------- MENU BUILDER ----------
+function renderBuilder() {
+  $('tab-chips').innerHTML = state.tabs.map((t, i) => `
+    <div class="chip ${t.id === selTabId ? 'sel' : ''} ${t.active ? '' : 'hidden-tab'}" onclick="selTabId=${t.id};renderBuilder()">
+      <span>${esc(t.name)}</span>
+      <button class="mini" title="Move left" onclick="event.stopPropagation();moveRow('tabs',${t.id},-1)">◀</button>
+      <button class="mini" title="Move right" onclick="event.stopPropagation();moveRow('tabs',${t.id},1)">▶</button>
+      <button class="mini" title="Rename" onclick="event.stopPropagation();renameTab(${t.id})">✎</button>
+      <button class="mini" title="${t.active ? 'Hide from till' : 'Show on till'}" onclick="event.stopPropagation();toggleTab(${t.id})">${t.active ? '👁' : '🚫'}</button>
+      <button class="mini danger" title="Delete category" onclick="event.stopPropagation();deleteTab(${t.id})">🗑</button>
+    </div>`).join('');
+
+  const subs = state.subs.filter(s => s.tab_id === selTabId);
+  $('sub-areas').innerHTML = subs.length ? subs.map(s => {
+    const items = state.items.filter(i => i.sub_id === s.id);
+    return `<div class="sub-block">
+      <div class="sub-head">
+        <b>${esc(s.name)} · ${items.length} item${items.length === 1 ? '' : 's'}</b>
+        <span>
+          <button class="mini" onclick="moveRow('subs',${s.id},-1)">◀</button>
+          <button class="mini" onclick="moveRow('subs',${s.id},1)">▶</button>
+          <button class="mini" onclick="renameSub(${s.id})">✎</button>
+          <button class="mini danger" onclick="deleteSub(${s.id})">🗑</button>
+        </span>
+      </div>
+      ${items.map(i => itemRow(i, false)).join('')}
+    </div>`;
+  }).join('') : '<div class="panel">No subcategories yet in this category.</div>';
+
+  fillSubSelect('ni-sub', selTabId);
+  const tabSel = $('ni-tab');
+  tabSel.innerHTML = state.tabs.map(t => `<option value="${t.id}" ${t.id === selTabId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  fillSubSelect('ni-sub', +tabSel.value);
+}
+function fillSubSelect(id, tabId) {
+  $(id).innerHTML = state.subs.filter(s => s.tab_id === tabId)
+    .map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+}
+function itemRow(i, withMove) {
+  return `<div class="row ${withMove ? 'with-move' : ''} ${i.active ? '' : 'inactive-row'}" data-id="${i.id}">
+    <span class="ord">
+      <button class="mini" onclick="moveRow('items',${i.id},-1)">▲</button>
+      <button class="mini" onclick="moveRow('items',${i.id},1)">▼</button>
+    </span>
+    <input class="f-name" value="${esc(i.name)}" onchange="saveItem(${i.id},this)">
+    <input class="f-btn" value="${esc(i.button_name)}" onchange="saveItem(${i.id},this)">
+    <input class="f-price" type="number" step="0.10" value="${i.price}" onchange="saveItem(${i.id},this)">
+    ${withMove ? `<select class="f-sub" onchange="saveItem(${i.id},this)">${state.tabs.map(t =>
+        `<optgroup label="${esc(t.name)}">${state.subs.filter(s => s.tab_id === t.id).map(s =>
+          `<option value="${s.id}" ${s.id === i.sub_id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select>` : ''}
+    <label class="chk"><input type="checkbox" class="f-mods" ${i.has_mods ? 'checked' : ''} onchange="saveItem(${i.id},this)">mods</label>
+    <label class="chk"><input type="checkbox" class="f-active" ${i.active ? 'checked' : ''} onchange="saveItem(${i.id},this)">on</label>
+    <button class="mini danger" onclick="deleteItem(${i.id})">✕</button>
+  </div>`;
+}
+
+// ---- mutations ----
+async function addTab() {
+  const name = $('new-tab-name').value.trim();
+  if (!name) return toast('Give the category a name', true);
+  try { await api('tabs', 'POST', { name }); $('new-tab-name').value = ''; await refresh(); toast('Category added ✓'); }
+  catch (e) { toast(e.message, true); }
+}
+async function renameTab(id) {
+  const t = state.tabs.find(x => x.id === id);
+  const name = prompt('Rename category:', t.name);
+  if (!name || !name.trim()) return;
+  try { await api('tabs/' + id, 'PUT', { name: name.trim() }); await refresh(); toast('Renamed ✓'); }
+  catch (e) { toast(e.message, true); }
+}
+async function toggleTab(id) {
+  const t = state.tabs.find(x => x.id === id);
+  try { await api('tabs/' + id, 'PUT', { active: t.active ? 0 : 1 }); await refresh(); toast(t.active ? 'Hidden from till' : 'Visible on till ✓'); }
+  catch (e) { toast(e.message, true); }
+}
+async function deleteTab(id) {
+  const t = state.tabs.find(x => x.id === id);
+  const n = state.subs.filter(s => s.tab_id === id).reduce((a, s) => a + state.items.filter(i => i.sub_id === s.id).length, 0);
+  if (!confirm(`Delete "${t.name}"?\n\nThis also deletes its ${n} item(s). This cannot be undone.`)) return;
+  try { await api('tabs/' + id, 'DELETE'); await refresh(); toast('Category deleted'); }
+  catch (e) { toast(e.message, true); }
+}
+async function renameSub(id) {
+  const s = state.subs.find(x => x.id === id);
+  const name = prompt('Rename subcategory:', s.name);
+  if (!name || !name.trim()) return;
+  try { await api('subs/' + id, 'PUT', { name: name.trim() }); await refresh(); toast('Renamed ✓'); }
+  catch (e) { toast(e.message, true); }
+}
+async function deleteSub(id) {
+  const s = state.subs.find(x => x.id === id);
+  const n = state.items.filter(i => i.sub_id === id).length;
+  if (!confirm(`Delete "${s.name}" and its ${n} item(s)?`)) return;
+  try { await api('subs/' + id, 'DELETE'); await refresh(); toast('Subcategory deleted'); }
+  catch (e) { toast(e.message, true); }
+}
+async function saveItem(id, el) {
+  const row = el.closest('.row');
+  const g = c => row.querySelector(c);
+  const payload = {
+    name: g('.f-name').value.trim(),
+    button_name: g('.f-btn').value.trim() || g('.f-name').value.trim(),
+    price: parseFloat(g('.f-price').value) || 0,
+    has_mods: g('.f-mods').checked,
+    active: g('.f-active').checked
+  };
+  const mv = row.querySelector('.f-sub');
+  if (mv && +mv.value !== state.items.find(x => x.id === id).sub_id) payload.sub_id = +mv.value;
+  try { await api('items/' + id, 'PUT', payload); toast('Saved ✓ — till updates on its next refresh'); await refresh(); }
+  catch (e) { toast(e.message, true); await refresh(); }
+}
+async function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+  try { await api('items/' + id, 'DELETE'); await refresh(); toast('Item deleted'); }
+  catch (e) { toast(e.message, true); }
+}
+async function addItem() {
+  const payload = {
+    sub_id: +$('ni-sub').value,
+    name: $('ni-name').value.trim(),
+    button_name: $('ni-btn').value.trim() || $('ni-name').value.trim(),
+    price: parseFloat($('ni-price').value),
+    has_mods: $('ni-mods').checked
+  };
+  if (!payload.name || isNaN(payload.price)) return toast('Name and price are required', true);
+  try { await api('items', 'POST', payload); ['ni-name','ni-btn','ni-price'].forEach(x => $(x).value = ''); $('ni-mods').checked = false; await refresh(); toast('Item added ✓'); }
+  catch (e) { toast(e.message, true); }
+}
+async function moveRow(kind, id, dir) {
+  let ids;
+  if (kind === 'tabs') ids = state.tabs.map(x => x.id);
+  else if (kind === 'subs') ids = state.subs.filter(s => s.tab_id === selTabId).map(x => x.id);
+  else {
+    const it = state.items.find(x => x.id === id);
+    ids = state.items.filter(x => x.sub_id === it.sub_id).sort((a, b) => a.sort_order - b.sort_order).map(x => x.id);
+  }
+  const i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  try { await api('reorder', 'POST', { kind, ids }); await refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- ALL ITEMS VIEW ----------
+function renderItemsView() {
+  const q = ($('search')?.value || '').toLowerCase();
+  const matches = i => !q || i.name.toLowerCase().includes(q) || i.button_name.toLowerCase().includes(q);
+  $('all-items').innerHTML = state.tabs.map(t => {
+    const subs = state.subs.filter(s => s.tab_id === t.id);
+    const rows = subs.flatMap(s => state.items.filter(i => i.sub_id === s.id && matches(i)).sort((a, b) => a.sort_order - b.sort_order));
+    if (!rows.length) return '';
+    return `<div class="sub-block"><div class="sub-head"><b>${esc(t.name)}</b></div>${rows.map(i => itemRow(i, true)).join('')}</div>`;
+  }).join('') || '<div class="panel">No matches.</div>';
+}
+
+// ---------- MODS VIEW ----------
+function renderModsView() {
+  $('mods-list').innerHTML = state.mods.map(m => `
+    <div class="row" style="grid-template-columns:1.4fr 100px 1.2fr 36px" data-mid="${m.id}">
+      <input class="m-name" value="${esc(m.name)}" onchange="saveMod(${m.id},this)">
+      <input class="m-price" type="number" step="0.10" value="${m.price}" onchange="saveMod(${m.id},this)">
+      <input class="m-cat" value="${esc(m.category)}" onchange="saveMod(${m.id},this)">
+      <button class="mini danger" onclick="deleteMod(${m.id})">✕</button>
+    </div>`).join('');
+}
+async function saveMod(id, el) {
+  const row = el.closest('.row');
+  try {
+    await api('mods/' + id, 'PUT', {
+      name: row.querySelector('.m-name').value.trim(),
+      price: parseFloat(row.querySelector('.m-price').value) || 0,
+      category: row.querySelector('.m-cat').value.trim() || 'Extras'
+    });
+    toast('Saved ✓'); await refresh();
+  } catch (e) { toast(e.message, true); await refresh(); }
+}
+async function deleteMod(id) {
+  if (!confirm('Delete this mod?')) return;
+  try { await api('mods/' + id, 'DELETE'); await refresh(); toast('Mod deleted'); }
+  catch (e) { toast(e.message, true); }
+}
+async function addMod() {
+  const name = $('nm-name').value.trim();
+  if (!name) return toast('Mod needs a name', true);
+  try {
+    await api('mods', 'POST', { name, price: parseFloat($('nm-price').value) || 0, category: $('nm-cat').value.trim() || 'Extras' });
+    ['nm-name','nm-price','nm-cat'].forEach(x => $(x).value = '');
+    await refresh(); toast('Mod added ✓');
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- SETTINGS VIEW ----------
+async function loadSettingsView() {
+  try {
+    const d = await api('settings');
+    $('s-name').value = d.settings.business_name || '';
+    $('s-phone').value = d.settings.business_phone || '';
+    $('s-address').value = d.settings.business_address || '';
+    $('s-gst').value = d.settings.gst_number || '';
+    $('s-rate').value = d.settings.gst_rate || '0.15';
+  } catch (e) { toast(e.message, true); }
+}
+async function saveSettings() {
+  try {
+    await api('settings', 'PUT', {
+      business_name: $('s-name').value, business_phone: $('s-phone').value,
+      business_address: $('s-address').value, gst_number: $('s-gst').value,
+      gst_rate: String(parseFloat($('s-rate').value) || 0.15)
+    });
+    toast('Settings saved ✓');
+  } catch (e) { toast(e.message, true); }
+}
+async function changePin() {
+  const msg = $('pin-msg'), cur = $('cp-cur').value, np = $('cp-new').value, cf = $('cp-conf').value;
+  msg.textContent = ''; msg.style.color = 'var(--red-neon)';
+  if (!/^\d{4}$/.test(np)) { msg.textContent = 'New PIN must be 4 digits'; return; }
+  if (np !== cf) { msg.textContent = 'New PINs do not match'; return; }
+  try {
+    await api('pin', 'PUT', { current_pin: cur, new_pin: np });
+    msg.style.color = 'var(--neon-lime)'; msg.textContent = 'PIN updated ✓ — logging you out…';
+    setTimeout(() => logout(false), 1200);
+  } catch (e) { msg.textContent = e.message; }
+}
+
+// ---------- BOOT ----------
+(async function boot() {
+  if (!token) return;                       // stay on login screen
+  try { await api('settings'); enterApp(); } // validate stored token
+  catch (_) { /* logout already triggered on 401 */ }
+})();
+</script>
+</body>
+</html>
