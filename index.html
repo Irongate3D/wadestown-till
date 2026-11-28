@@ -266,6 +266,8 @@ let state = { tabs: [], subs: [], items: [], mods: [], business: {}, offline: fa
 let activeTabId = null, lastLoad = 0;
 let orders = [{ id: 1, name: 'Tab 1', items: [] }], activeOrderIdx = 0;
 let pendingItem = null, selectedMods = [], payMethod = '';
+// Mod groups where only one option can be picked at a time (e.g. one cup size)
+const EXCLUSIVE_GROUPS = new Set(['Size']);
 
 const gstRate = () => +state.business.gstRate || 0.15;
 
@@ -345,14 +347,22 @@ function handleItemClick(id) {
   if (!item) return;
   if (item.has_mods) openModsModal(item); else addToOrder(item, []);
 }
+// A mod with no item_ids is offered on every item with mods; otherwise only on the listed items.
+function modsForItem(item) {
+  return state.mods.filter(m => {
+    if (!m.item_ids) return true;
+    return String(m.item_ids).split(',').map(s => s.trim()).includes(String(item.id));
+  });
+}
 function openModsModal(item) {
   pendingItem = item; selectedMods = [];
   $('modal-item-name').textContent = item.name;
   $('modal-base-price').textContent = 'Base: $' + (+item.price).toFixed(2);
-  const groups = [...new Set(state.mods.map(m => m.category))];
+  const avail = modsForItem(item);
+  const groups = [...new Set(avail.map(m => m.category))];
   $('mods-scroll').innerHTML = groups.map(g =>
     `<div class="mod-group-label">${esc(g)}</div><div class="mods-grid">${
-      state.mods.filter(m => m.category === g).map(m =>
+      avail.filter(m => m.category === g).map(m =>
         `<div class="mod-btn" id="mod-${m.id}" onclick="toggleMod(${m.id})">
            <div class="mod-name">${esc(m.name)}</div>
            <div class="mod-price">${m.price > 0 ? '+$' + (+m.price).toFixed(2) : '—'}</div>
@@ -365,7 +375,13 @@ function toggleMod(id) {
   const mod = state.mods.find(m => m.id === id);
   const idx = selectedMods.findIndex(m => m.id === id);
   if (idx >= 0) { selectedMods.splice(idx, 1); $('mod-' + id).classList.remove('selected'); }
-  else { selectedMods.push(mod); $('mod-' + id).classList.add('selected'); }
+  else {
+    if (EXCLUSIVE_GROUPS.has(mod.category)) {
+      selectedMods.filter(m => m.category === mod.category).forEach(m => $('mod-' + m.id).classList.remove('selected'));
+      selectedMods = selectedMods.filter(m => m.category !== mod.category);
+    }
+    selectedMods.push(mod); $('mod-' + id).classList.add('selected');
+  }
   updateModalPrice();
 }
 function updateModalPrice() {

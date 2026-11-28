@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS mods (
   name TEXT NOT NULL,
   price REAL NOT NULL DEFAULT 0,
   category TEXT NOT NULL,
-  sort_order INTEGER NOT NULL DEFAULT 0
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  item_ids TEXT            -- NULL/empty = offered on every item with has_mods; else comma-separated item ids
 );
 
 CREATE TABLE IF NOT EXISTS settings (
