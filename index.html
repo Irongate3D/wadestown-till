@@ -514,8 +514,8 @@ function printDocket(order) {
       const src = state.items.find(x => x.id === i.item.id);
       return src && state.tabs.find(t => t.id === src.tab_id)?.name === tab;
     }).forEach(i => {
-      lines += '<p style="font-size:26px;margin:6px 0;font-family:monospace">' + i.item.button_name + '</p>';
-      i.mods.forEach(m => { lines += '<p style="font-size:20px;margin:2px 0 2px 12px;font-family:monospace">+ ' + m.name + '</p>'; });
+      lines += '<p style="font-size:40px;margin:6px 0;font-family:monospace">' + i.item.button_name + '</p>';
+      i.mods.forEach(m => { lines += '<p style="font-size:40px;margin:2px 0 2px 12px;font-family:monospace">+ ' + m.name + '</p>'; });
     });
   });
   sendToPassPRNT('<html><body>'
@@ -536,7 +536,7 @@ function printReceipt(order, total, method) {
     i.mods.forEach(m => { lines += '&nbsp;&nbsp;' + m.name + (m.price > 0 ? ' +$' + m.price.toFixed(2) : '') + '<br>'; });
   });
   const tabLine = (order.name && order.name !== 'Tab 1') ? order.name + '<br>' : '';
-  sendToPassPRNT('<html><body>'
+  sendToPassPRNT('<html><body style="font-size:40px">'
     + (B.name || '') + '<br>' + (B.phone || '') + '<br>' + (B.address || '') + '<br>'
     + 'GST ' + (B.gst || '') + '<br>' + dateStr + '<br>Order #' + orderNum + '<br>' + tabLine
     + '--------------------------------<br>' + lines + '--------------------------------<br>'
