@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS mods (
   price REAL NOT NULL DEFAULT 0,
   category TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
-  item_ids TEXT            -- NULL/empty = offered on every item with has_mods; else comma-separated item ids
+  item_ids TEXT,           -- NULL/empty = offered on every coffee item with has_mods; else comma-separated item ids
+  kind TEXT NOT NULL DEFAULT 'coffee'   -- 'coffee' or 'food' (food mods only ever show on the items in item_ids)
 );
 
 CREATE TABLE IF NOT EXISTS settings (

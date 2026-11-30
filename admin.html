@@ -97,6 +97,8 @@
   .scope-panel { background: rgba(0,0,0,0.35); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; margin: 2px 0 10px; }
   .scope-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; color: rgba(255,255,255,0.55); }
   .scope-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+  .scope-group { margin-bottom: 10px; }
+  .scope-tab { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--neon-cyan); margin: 8px 0 6px; }
 
   .panel { background: rgba(12,16,26,0.65); border: 1px solid var(--glass-border); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
   .panel h3 { color: var(--neon-cyan); font-size: 15px; margin-bottom: 12px; }
@@ -172,15 +174,35 @@
     <section class="view" id="view-mods">
       <h2>Mod Editor</h2>
       <p class="hint">Milk options, extras, sizes and preferences offered on coffee items. Use the <b>Items</b> button on a mod to limit it to specific items (e.g. a size that only applies to lattes).</p>
-      <div id="mods-list" class="panel"></div>
       <div class="panel">
-        <h3>Add mod</h3>
+        <h3>☕ Coffee mods</h3>
+        <div id="mods-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Add coffee mod</h3>
         <div class="form-grid">
           <div><label>Name</label><input id="nm-name" placeholder="Oat Milk"></div>
           <div><label>Price ($)</label><input id="nm-price" type="number" step="0.10" placeholder="1.00"></div>
           <div><label>Group</label><input id="nm-cat" list="cat-list" placeholder="Milk / Extras / Size / Preferences">
             <datalist id="cat-list"><option>Milk</option><option>Extras</option><option>Size</option><option>Preferences</option></datalist></div>
           <button class="primary" onclick="addMod()">+ Add mod</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:30px">Food Mods</h2>
+      <p class="hint">Options for food items (e.g. a double Kransky for +$3). A food mod only shows on the items you pick for it, and those items must also have their <b>mods</b> box ticked in Menu Builder. Items with food mods show only their food mods, never milk or sugar.</p>
+      <div class="panel">
+        <h3>🍽 Food mods</h3>
+        <div id="food-mods-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Add food mod</h3>
+        <div class="form-grid">
+          <div><label>Name</label><input id="fm-name" placeholder="2xKransky"></div>
+          <div><label>Price ($)</label><input id="fm-price" type="number" step="0.10" placeholder="3.00"></div>
+          <div><label>Group</label><input id="fm-cat" list="food-cat-list" placeholder="Options / Pie Type">
+            <datalist id="food-cat-list"><option>Options</option><option>Pie Type</option></datalist></div>
+          <button class="primary" onclick="addFoodMod()">+ Add food mod</button>
         </div>
       </div>
     </section>
@@ -447,38 +469,69 @@ function renderItemsView() {
 // ---------- MODS VIEW ----------
 let openModScope = null;   // id of the mod whose item picker is open
 const modScopeIds = m => m.item_ids ? String(m.item_ids).split(',').map(Number).filter(Number.isFinite) : null;
-function renderModsView() {
-  const modItems = state.items.filter(i => i.has_mods);
-  $('mods-list').innerHTML = state.mods.map(m => {
-    const ids = modScopeIds(m);
-    const label = ids && ids.length ? ids.length + (ids.length === 1 ? ' item' : ' items') : 'All items';
-    const open = openModScope === m.id;
-    return `
-    <div class="mod-wrap">
+const isFoodMod = m => m.kind === 'food';
+function modScopeLabel(m, open) {
+  const ids = modScopeIds(m);
+  const label = ids && ids.length ? ids.length + (ids.length === 1 ? ' item' : ' items')
+                                  : (isFoodMod(m) ? 'No items ⚠' : 'All items');
+  return label + ' ' + (open ? '▴' : '▾');
+}
+function scopePanel(m, ids) {
+  const food = isFoodMod(m);
+  // Items already claimed by a food mod don't get coffee mods, so don't offer them in the coffee pickers.
+  const foodItemIds = new Set(state.mods.filter(isFoodMod).flatMap(x => modScopeIds(x) || []));
+  const items = state.items.filter(i => i.has_mods && (food || !foodItemIds.has(i.id) || (ids && ids.includes(i.id))));
+  const box = i => `
+          <label class="chk"><input type="checkbox" value="${i.id}" ${ids && ids.includes(i.id) ? 'checked' : ''} onchange="saveModScope(${m.id})">${esc(i.name)}</label>`;
+  const body = food
+    ? (state.tabs.map(t => {
+        const its = items.filter(i => i.tab_id === t.id);
+        return its.length ? `<div class="scope-group"><div class="scope-tab">${esc(t.name)}</div><div class="scope-grid">${its.map(box).join('')}</div></div>` : '';
+      }).join('') || '<div>No items have their mods box ticked yet.</div>')
+    : `<div class="scope-grid">${items.map(box).join('')}</div>`;
+  return `<div class="scope-panel" data-mid="${m.id}">
+        <div class="scope-actions">
+          ${food ? '' : `<button class="mini" onclick="clearModScope(${m.id})">Offer on all items</button>`}
+          <span>${food ? 'Tick the food items that get this option. Only items with the <b>mods</b> box ticked are listed.'
+                       : 'Tick the items that should offer this mod. Nothing ticked = every coffee item with mods.'}</span>
+        </div>
+        ${body}
+      </div>`;
+}
+function modRow(m) {
+  const ids = modScopeIds(m);
+  const open = openModScope === m.id;
+  return `
+    <div class="mod-wrap" data-mid="${m.id}">
       <div class="row" style="grid-template-columns:1.4fr 100px 1.2fr 110px 36px" data-mid="${m.id}">
         <input class="m-name" value="${esc(m.name)}" onchange="saveMod(${m.id},this)">
         <input class="m-price" type="number" step="0.10" value="${m.price}" onchange="saveMod(${m.id},this)">
         <input class="m-cat" value="${esc(m.category)}" onchange="saveMod(${m.id},this)">
-        <button class="mini" title="Choose which items offer this mod" onclick="toggleModScope(${m.id})">${label} ${open ? '▴' : '▾'}</button>
+        <button class="mini scope-btn" title="Choose which items offer this mod" onclick="toggleModScope(${m.id})">${modScopeLabel(m, open)}</button>
         <button class="mini danger" onclick="deleteMod(${m.id})">✕</button>
       </div>
-      ${open ? `<div class="scope-panel" data-mid="${m.id}">
-        <div class="scope-actions">
-          <button class="mini" onclick="clearModScope(${m.id})">Offer on all items</button>
-          <span>Tick the items that should offer this mod. Nothing ticked = every item with mods.</span>
-        </div>
-        <div class="scope-grid">${modItems.map(i => `
-          <label class="chk"><input type="checkbox" value="${i.id}" ${ids && ids.includes(i.id) ? 'checked' : ''} onchange="saveModScope(${m.id})">${esc(i.name)}</label>`).join('')}
-        </div>
-      </div>` : ''}
+      ${open ? scopePanel(m, ids) : ''}
     </div>`;
-  }).join('');
+}
+function renderModsView() {
+  const food = state.mods.filter(isFoodMod);
+  $('mods-list').innerHTML = state.mods.filter(m => !isFoodMod(m)).map(modRow).join('');
+  $('food-mods-list').innerHTML = food.length ? food.map(modRow).join('') : '<div class="hint">No food mods yet — add one below.</div>';
 }
 function toggleModScope(id) { openModScope = openModScope === id ? null : id; renderModsView(); }
 async function saveModScope(id) {
   const ids = [...document.querySelectorAll('.scope-panel[data-mid="' + id + '"] input:checked')].map(x => x.value);
-  try { await api('mods/' + id, 'PUT', { item_ids: ids.join(',') }); toast('Saved ✓'); await refresh(); }
-  catch (e) { toast(e.message, true); await refresh(); }
+  try {
+    await api('mods/' + id, 'PUT', { item_ids: ids.join(',') });
+    // update in place (no full re-render) so the picker keeps its scroll position
+    const m = state.mods.find(x => x.id === id);
+    if (m) {
+      m.item_ids = ids.join(',');
+      const btn = document.querySelector('.mod-wrap[data-mid="' + id + '"] .scope-btn');
+      if (btn) btn.textContent = modScopeLabel(m, true);
+    }
+    toast('Saved ✓');
+  } catch (e) { toast(e.message, true); await refresh(); }
 }
 function clearModScope(id) {
   document.querySelectorAll('.scope-panel[data-mid="' + id + '"] input:checked').forEach(x => x.checked = false);
@@ -504,9 +557,20 @@ async function addMod() {
   const name = $('nm-name').value.trim();
   if (!name) return toast('Mod needs a name', true);
   try {
-    await api('mods', 'POST', { name, price: parseFloat($('nm-price').value) || 0, category: $('nm-cat').value.trim() || 'Extras' });
+    await api('mods', 'POST', { name, price: parseFloat($('nm-price').value) || 0, category: $('nm-cat').value.trim() || 'Extras', kind: 'coffee' });
     ['nm-name','nm-price','nm-cat'].forEach(x => $(x).value = '');
     await refresh(); toast('Mod added ✓');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function addFoodMod() {
+  const name = $('fm-name').value.trim();
+  if (!name) return toast('Food mod needs a name', true);
+  try {
+    const d = await api('mods', 'POST', { name, price: parseFloat($('fm-price').value) || 0, category: $('fm-cat').value.trim() || 'Options', kind: 'food' });
+    ['fm-name','fm-price','fm-cat'].forEach(x => $(x).value = '');
+    openModScope = d.id;   // open the item picker straight away so you can choose which items get it
+    await refresh(); toast('Food mod added ✓ — now tick the items it applies to');
   } catch (e) { toast(e.message, true); }
 }
 

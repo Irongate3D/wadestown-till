@@ -267,7 +267,7 @@ let activeTabId = null, lastLoad = 0;
 let orders = [{ id: 1, name: 'Tab 1', items: [] }], activeOrderIdx = 0;
 let pendingItem = null, selectedMods = [], payMethod = '';
 // Mod groups where only one option can be picked at a time (e.g. one cup size)
-const EXCLUSIVE_GROUPS = new Set(['Size']);
+const EXCLUSIVE_GROUPS = new Set(['Size', 'Pie Type']);
 
 const gstRate = () => +state.business.gstRate || 0.15;
 
@@ -347,12 +347,15 @@ function handleItemClick(id) {
   if (!item) return;
   if (item.has_mods) openModsModal(item); else addToOrder(item, []);
 }
-// A mod with no item_ids is offered on every item with mods; otherwise only on the listed items.
+// Which mods does this item offer?
+//  - Food mods (kind 'food') always name the items they belong to. An item that has any food mods
+//    shows ONLY those (no milk / sugar etc.).
+//  - Every other item shows the coffee mods: ones with no item_ids (all items) or that list this item.
 function modsForItem(item) {
-  return state.mods.filter(m => {
-    if (!m.item_ids) return true;
-    return String(m.item_ids).split(',').map(s => s.trim()).includes(String(item.id));
-  });
+  const listed = m => String(m.item_ids).split(',').map(s => s.trim()).includes(String(item.id));
+  const food = state.mods.filter(m => m.kind === 'food' && m.item_ids && listed(m));
+  if (food.length) return food;
+  return state.mods.filter(m => m.kind !== 'food' && (!m.item_ids || listed(m)));
 }
 function openModsModal(item) {
   pendingItem = item; selectedMods = [];

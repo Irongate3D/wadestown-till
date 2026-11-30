@@ -46,6 +46,8 @@ const cleanIds = v => {
   const ids = (Array.isArray(v) ? v : String(v).split(',')).map(x => parseInt(x, 10)).filter(Number.isFinite);
   return [...new Set(ids)].join(',');
 };
+// mods.kind: 'coffee' (default) or 'food'
+const cleanKind = v => (v === 'food' || v === 'coffee') ? v : null;
 
 // ---------- PUBLIC ----------
 async function getMenu(env) {
@@ -191,16 +193,16 @@ export async function onRequest(context) {
       if (m === 'GET') return json({ ok: true, mods: (await env.DB.prepare('SELECT * FROM mods ORDER BY sort_order').all()).results });
       if (m === 'POST' && !p[1]) {
         const max = await env.DB.prepare('SELECT COALESCE(MAX(sort_order),-1)+1 AS n FROM mods').first();
-        const r = await env.DB.prepare('INSERT INTO mods (name, price, category, sort_order, item_ids) VALUES (?,?,?,?,?)')
-          .bind(String(d.name), +d.price || 0, String(d.category || 'Extras'), max.n, cleanIds(d.item_ids)).run();
+        const r = await env.DB.prepare('INSERT INTO mods (name, price, category, sort_order, item_ids, kind) VALUES (?,?,?,?,?,?)')
+          .bind(String(d.name), +d.price || 0, String(d.category || 'Extras'), max.n, cleanIds(d.item_ids), cleanKind(d.kind) || 'coffee').run();
         return json({ ok: true, id: r.meta.last_row_id });
       }
       if (m === 'PUT' && p[1])
-        { await env.DB.prepare('UPDATE mods SET name=COALESCE(?,name), price=COALESCE(?,price), category=COALESCE(?,category), item_ids=COALESCE(?,item_ids) WHERE id=?')
+        { await env.DB.prepare('UPDATE mods SET name=COALESCE(?,name), price=COALESCE(?,price), category=COALESCE(?,category), item_ids=COALESCE(?,item_ids), kind=COALESCE(?,kind) WHERE id=?')
             .bind(d.name != null ? String(d.name) : null,
                   d.price != null ? (+d.price || 0) : null,
                   d.category != null ? String(d.category) : null,
-                  cleanIds(d.item_ids), +p[1]).run(); return json({ ok: true }); }
+                  cleanIds(d.item_ids), cleanKind(d.kind), +p[1]).run(); return json({ ok: true }); }
       if (m === 'DELETE' && p[1])
         { await env.DB.prepare('DELETE FROM mods WHERE id=?').bind(+p[1]).run(); return json({ ok: true }); }
     }
